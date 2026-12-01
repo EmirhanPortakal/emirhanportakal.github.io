@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emirhan Portakal — Game Developer &amp; Technical Animator</title>
+<meta name="description" content="Game developer and technical animator in Unreal Engine 5: gameplay in C++ and Blueprints, Behavior Tree AI, combat balance, level design, animation blueprints, control rigs, motion matching.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,300..900&display=swap" rel="stylesheet">
+<style>
+/* ---------- tokens ---------- */
+:root{
+  --paper:#dfdeda;
+  --grid:rgba(20,23,26,.065);
+  --rule:rgba(20,23,26,.18);
+  --ink:#14171a;
+  --ink-2:#555a5f;
+  --ink-3:#878c90;
+  --x:#b5362a;          /* channel X - SinginGiant */
+  --y:#3c7a33;          /* channel Y - DBK Games   */
+  --z:#2b57a6;          /* channel Z - Egerobot    */
+  --rail:68px;
+  --measure:76ch;
+  --sans:'Archivo', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+
+*{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-weight:400;
+  font-size:17px;
+  line-height:1.58;
+  font-variant-numeric:tabular-nums;
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:52px 52px, 52px 52px;
+}
+::selection{background:var(--x);color:var(--paper);}
+a{color:inherit;}
+:focus-visible{outline:2px solid var(--x);outline-offset:3px;}
+
+/* ---------- language switcher ---------- */
+.langs{
+  position:fixed;
+  top:18px; right:20px;
+  z-index:50;
+  display:flex;
+  border:1px solid var(--ink);
+  background:var(--paper);
+}
+.langs button{
+  font:inherit;
+  font-size:.74rem; font-weight:700; letter-spacing:.06em;
+  padding:6px 11px 7px;
+  border:0;
+  border-left:1px solid var(--rule);
+  background:transparent;
+  color:var(--ink-2);
+  cursor:pointer;
+  transition:background .16s ease, color .16s ease;
+}
+.langs button:first-child{border-left:0;}
+.langs button:hover{color:var(--ink);}
+.langs button[aria-pressed="true"]{background:var(--ink);color:var(--paper);}
+
+/* ---------- time rail ---------- */
+.rail{
+  position:fixed;
+  left:0; top:0; bottom:0;
+  width:var(--rail);
+  z-index:40;
+  border-right:1px solid var(--rule);
+  background:linear-gradient(90deg, rgba(0,0,0,.035), transparent 70%), var(--paper);
+}
+.rail__track{
+  position:absolute;
+  left:calc(var(--rail) - 25px); top:96px; bottom:96px;
+  width:1px; background:var(--rule);
+}
+.rail__fill{
+  position:absolute; left:0; top:0; width:1px;
+  height:calc(var(--p, 0) * 100%);
+  background:var(--ink);
+}
+.rail__head{
+  position:absolute;
+  left:calc(var(--rail) - 25px);
+  top:calc(96px + var(--p, 0) * (100% - 192px));
+  width:1px; height:1px;
+}
+.rail__head::before{
+  content:"";
+  position:absolute; left:-10px; top:-1px;
+  width:21px; height:2px;
+  background:var(--x);
+}
+.rail__head::after{
+  content:"";
+  position:absolute; left:-10px; top:-7px;
+  width:0;height:0;
+  border-top:6px solid var(--x);
+  border-bottom:6px solid transparent;
+  border-right:7px solid transparent;
+}
+.rail__frame{
+  position:absolute;
+  left:9px;
+  top:calc(96px + var(--p, 0) * (100% - 192px) - 26px);
+  font-size:10px; letter-spacing:.09em; font-weight:600;
+  color:var(--x);
+}
+.key{
+  position:absolute;
+  left:calc(var(--rail) - 25px);
+  top:calc(96px + var(--t) * (100% - 192px));
+  width:1px;height:1px;
+  display:block;
+  text-decoration:none;
+  cursor:pointer;
+}
+.key__dot{
+  position:absolute; left:-5px; top:-5px;
+  width:10px;height:10px;
+  background:var(--paper);
+  border:1.5px solid var(--c);
+  transform:rotate(45deg);
+  transition:background .35s ease, transform .35s ease;
+}
+.key__yr{
+  position:absolute; left:-54px; top:-9px;
+  width:40px; text-align:right;
+  font-size:10.5px; font-weight:600; letter-spacing:.04em;
+  color:var(--ink-3);
+  transition:color .35s ease;
+}
+.key.is-past .key__dot{background:var(--c);transform:rotate(45deg) scale(1.18);}
+.key.is-past .key__yr{color:var(--ink);}
+.key:hover .key__dot{transform:rotate(45deg) scale(1.35);}
+
+.scrub{display:none;}
+
+/* ---------- layout ---------- */
+.wrap{
+  margin-left:var(--rail);
+  padding:0 clamp(22px, 6vw, 96px);
+}
+section{
+  max-width:var(--measure);
+  padding:clamp(56px, 9vh, 104px) 0;
+  border-top:1px solid var(--rule);
+}
+section:first-of-type{border-top:0;}
+
+/* ---------- hero ---------- */
+.hero{
+  min-height:100vh;
+  display:flex; flex-direction:column; justify-content:center;
+  max-width:none;
+  padding-top:clamp(40px,7vh,84px);
+  padding-bottom:clamp(36px,6vh,72px);
+}
+.hero__name{
+  margin:0;
+  font-weight:800;
+  font-stretch:125%;
+  font-size:clamp(2.8rem, 10.4vw, 7.4rem);
+  line-height:.84;
+  letter-spacing:-.035em;
+  text-transform:uppercase;
+}
+.hero__name span{display:block;}
+.hero__name span:last-child{color:var(--ink-2);}
+.hero__role{
+  margin:clamp(18px,2.4vh,28px) 0 0;
+  font-size:clamp(1rem,2.1vw,1.28rem);
+  font-weight:600;
+}
+.hero__lede{
+  margin:14px 0 0;
+  max-width:54ch;
+  color:var(--ink-2);
+  font-size:clamp(1rem,1.7vw,1.12rem);
+}
+.hero__status{
+  display:inline-flex; align-items:center; gap:9px;
+  margin-top:22px;
+  font-size:.86rem; font-weight:600;
+  color:var(--ink);
+}
+.pulse{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--y);
+  box-shadow:0 0 0 0 rgba(60,122,51,.55);
+  animation:pulse 2.6s ease-out infinite;
+  flex:none;
+}
+@keyframes pulse{
+  0%{box-shadow:0 0 0 0 rgba(60,122,51,.5);}
+  70%{box-shadow:0 0 0 9px rgba(60,122,51,0);}
+  100%{box-shadow:0 0 0 0 rgba(60,122,51,0);}
+}
+.links{
+  display:flex; flex-wrap:wrap; gap:10px;
+  margin-top:24px; padding:0; list-style:none;
+}
+.links a, .links button{
+  display:inline-block;
+  padding:9px 16px 10px;
+  border:1px solid var(--ink);
+  font:inherit;
+  font-size:.88rem; font-weight:600;
+  text-decoration:none;
+  background:transparent;
+  color:inherit;
+  cursor:pointer;
+  transition:background .18s ease, color .18s ease;
+}
+.links button{border-style:dashed;}
+.links a:hover, .links button:hover{background:var(--ink);color:var(--paper);}
+
+/* hero graph */
+.graph{
+  margin-top:clamp(24px,3.6vh,44px);
+  width:100%;
+  max-width:860px;
+}
+.graph svg{display:block;width:100%;height:auto;overflow:visible;}
+.curve{
+  fill:none;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-dasharray:1;
+  stroke-dashoffset:1;
+  animation:draw 1.9s cubic-bezier(.22,.68,.3,1) forwards;
+}
+.curve--x{stroke:var(--x);}
+.curve--y{stroke:var(--y);stroke-width:1.6;animation-delay:.16s;}
+.curve--z{stroke:var(--z);stroke-width:1.6;animation-delay:.32s;}
+@keyframes draw{to{stroke-dashoffset:0;}}
+.kf{
+  fill:var(--paper); stroke:var(--x); stroke-width:1.6;
+  opacity:0;
+  animation:kfin .5s ease forwards 1.5s;
+}
+@keyframes kfin{to{opacity:1;}}
+.axis{stroke:var(--rule);stroke-width:1;}
+.axis-label{font-size:10px;font-weight:600;letter-spacing:.08em;fill:var(--ink-3);}
+
+/* ---------- headings ---------- */
+.h{
+  margin:0 0 6px;
+  font-size:clamp(1.45rem,3.4vw,2.1rem);
+  font-weight:800; font-stretch:112%;
+  letter-spacing:-.018em;
+  line-height:1.08;
+}
+.h + .sub{margin:0 0 34px;color:var(--ink-2);max-width:52ch;}
+.lede-sub{margin:5px 0 0;color:var(--ink-2);max-width:52ch;font-size:.97rem;}
+.underscore{
+  display:block; height:2px; width:100%;
+  max-width:148px;
+  background:var(--ink);
+  transform:scaleX(0); transform-origin:left;
+  transition:transform .7s cubic-bezier(.22,.68,.3,1);
+  margin:16px 0 26px;
+}
+.is-live .underscore{transform:scaleX(1);}
+
+/* ---------- capability list ---------- */
+.caps{list-style:none;margin:0;padding:0;}
+.caps li{padding:22px 0 24px;border-bottom:1px solid var(--rule);}
+.caps li:first-child{border-top:1px solid var(--rule);}
+.caps h3{margin:0 0 7px;font-size:1.08rem;font-weight:700;letter-spacing:-.005em;}
+.caps p{margin:0;color:var(--ink-2);font-size:.97rem;max-width:60ch;}
+
+/* ---------- timeline entries ---------- */
+.job{
+  padding-left:22px;
+  border-left:2px solid var(--c);
+  margin-bottom:clamp(44px,6vh,64px);
+}
+.job:last-child{margin-bottom:0;}
+.job__head{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;}
+.job__co{
+  margin:0;
+  font-size:clamp(1.3rem,3vw,1.75rem);
+  font-weight:800; font-stretch:112%; letter-spacing:-.02em;
+}
+.job__when{font-size:.82rem;font-weight:600;color:var(--ink-3);white-space:nowrap;}
+.job__title{margin:4px 0 0;font-size:1rem;font-weight:600;color:var(--c);}
+.job__where{margin:2px 0 0;font-size:.87rem;color:var(--ink-3);}
+.title-block{margin-top:22px;}
+.title-block h4{margin:0 0 6px;font-size:.95rem;font-weight:700;}
+.did{list-style:none;margin:0;padding:0;}
+.did li{
+  position:relative;
+  max-width:62ch;
+  padding-left:19px;
+  margin-bottom:5px;
+  color:var(--ink-2);
+  font-size:.96rem;
+  opacity:0; transform:translateY(5px);
+  transition:opacity .5s ease, transform .5s ease;
+  transition-delay:calc(var(--i) * 65ms);
+}
+.is-live .did li{opacity:1;transform:none;}
+.did li::before{
+  content:"";
+  position:absolute; left:2px; top:.62em;
+  width:6px;height:6px;
+  border:1.2px solid var(--c);
+  transform:rotate(45deg);
+}
+.award{
+  margin-top:20px; padding:12px 0 0;
+  border-top:1px solid var(--rule);
+  font-size:.92rem; font-weight:600;
+}
+.award span{color:var(--ink-3);font-weight:400;display:block;font-size:.86rem;}
+
+/* ---------- toolset ---------- */
+.tools{margin:0;}
+.tools div{
+  padding:17px 0 18px;
+  border-bottom:1px solid var(--rule);
+  display:grid;
+  grid-template-columns:170px 1fr;
+  gap:6px 22px;
+}
+.tools div:first-child{border-top:1px solid var(--rule);}
+.tools dt{font-weight:700;font-size:.93rem;}
+.tools dd{margin:0;color:var(--ink-2);font-size:.95rem;max-width:58ch;}
+
+/* ---------- facts ---------- */
+.facts{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+  gap:26px 34px;
+  margin:0;
+}
+.facts h3{margin:0 0 4px;font-size:.93rem;font-weight:700;}
+.facts p{margin:0;color:var(--ink-2);font-size:.93rem;}
+
+/* ---------- contact ---------- */
+.contact{padding-bottom:clamp(80px,14vh,150px);}
+.contact__mail{
+  display:inline-block;
+  margin:6px 0 0;
+  font-size:clamp(1.15rem,3.6vw,2rem);
+  font-weight:700; font-stretch:112%;
+  letter-spacing:-.02em;
+  text-decoration:none;
+  border-bottom:2px solid var(--x);
+  word-break:break-word;
+}
+.contact__mail:hover{color:var(--x);}
+.colophon{
+  margin-top:48px; padding-top:16px;
+  border-top:1px solid var(--rule);
+  font-size:.8rem; color:var(--ink-3);
+  display:flex; flex-wrap:wrap; gap:6px 18px;
+}
+.toast{
+  position:fixed; left:50%; bottom:26px;
+  transform:translate(-50%, 14px);
+  background:var(--ink); color:var(--paper);
+  padding:9px 18px; font-size:.84rem; font-weight:600;
+  opacity:0; pointer-events:none;
+  transition:opacity .22s ease, transform .22s ease;
+  z-index:60;
+}
+.toast.is-on{opacity:1;transform:translate(-50%,0);}
+
+/* ---------- responsive ---------- */
+@media (max-width:880px){
+  :root{--rail:0px;}
+  body{font-size:16px;background-size:40px 40px, 40px 40px;}
+  .rail{display:none;}
+  .scrub{
+    display:block;
+    position:fixed; top:0; left:0; right:0; height:3px;
+    background:rgba(20,23,26,.1);
+    z-index:40;
+  }
+  .scrub i{display:block;height:100%;width:calc(var(--p, 0) * 100%);background:var(--x);}
+  .langs{top:13px;right:13px;}
+  .langs button{padding:5px 9px 6px;font-size:.7rem;}
+  .wrap{padding:0 22px;}
+  .hero{padding-top:74px;}
+  .tools div{grid-template-columns:1fr;gap:3px;}
+  .job{padding-left:16px;}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.001ms !important;
+    animation-delay:0ms !important;
+    transition-duration:.001ms !important;
+    transition-delay:0ms !important;
+  }
+  .curve{stroke-dashoffset:0;}
+  .kf{opacity:1;}
+  .did li{opacity:1;transform:none;}
+  .underscore{transform:scaleX(1);}
+}
+</style>
+</head>
+<body>
+
+<div class="scrub"><i></i></div>
+
+<nav class="langs" id="langs" aria-label="Language">
+  <button type="button" data-lang="en" aria-pressed="true">EN</button>
+  <button type="button" data-lang="tr" aria-pressed="false">TR</button>
+  <button type="button" data-lang="pl" aria-pressed="false">PL</button>
+</nav>
+
+<aside class="rail" aria-hidden="true">
+  <div class="rail__track"><div class="rail__fill"></div></div>
+  <div class="rail__head"></div>
+  <div class="rail__frame" id="frame">0000</div>
+</aside>
+
+<main class="wrap">
+
+  <!-- ===== HERO ===== -->
+  <section class="hero" id="top">
+    <h1 class="hero__name"><span>Emirhan</span><span>Portakal</span></h1>
+    <p class="hero__role" data-i18n="hero.role">Game Developer and Technical Animator, Unreal Engine 5</p>
+    <p class="hero__lede" data-i18n="hero.lede">I build games in Unreal Engine: gameplay in C++ and Blueprints, enemy AI, combat balance, levels, and the character animation systems I go deepest on. Four titles across two studios, one of them with a six-person team I led.</p>
+
+    <p class="hero__status"><span class="pulse" aria-hidden="true"></span><span data-i18n="hero.status">Available now, open to relocation</span></p>
+
+    <ul class="links">
+      <li><a href="Emirhan_Portakal_Technical_Animator_CV.pdf" target="_blank" rel="noopener" data-i18n="link.cv">Read the CV</a></li>
+      <li><a href="https://emirhanportakal.github.io/portfolio/" target="_blank" rel="noopener" data-i18n="link.portfolio">Interactive portfolio</a></li>
+      <li><a href="https://www.linkedin.com/in/emirhan-portakal/" target="_blank" rel="noopener">LinkedIn</a></li>
+      <li><button type="button" id="copyMail" data-i18n="link.copy">Copy email</button></li>
+    </ul>
+
+    <div class="graph" aria-hidden="true">
+      <svg viewBox="0 0 600 250" role="presentation">
+        <line class="axis" x1="0" y1="245" x2="600" y2="245"/>
+        <line class="axis" x1="0" y1="5" x2="0" y2="245"/>
+        <path class="curve curve--z" pathLength="1" d="M0,222 C110,222 140,176 230,172 S360,200 450,178 S530,150 600,156"/>
+        <path class="curve curve--y" pathLength="1" d="M0,206 C100,206 120,126 200,118 S330,182 420,136 S520,98 600,108"/>
+        <path class="curve curve--x" pathLength="1" d="M0,186 C80,186 90,62 170,62 S280,194 350,146 S470,40 600,68"/>
+        <g class="kf">
+          <rect x="-5" y="181" width="10" height="10" transform="rotate(45 0 186)"/>
+          <rect x="165" y="57" width="10" height="10" transform="rotate(45 170 62)"/>
+          <rect x="345" y="141" width="10" height="10" transform="rotate(45 350 146)"/>
+          <rect x="595" y="63" width="10" height="10" transform="rotate(45 600 68)"/>
+        </g>
+        <text class="axis-label" x="4" y="241">2023</text>
+        <text class="axis-label" x="540" y="241">2026</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- ===== GAME DEVELOPMENT ===== -->
+  <section data-key data-year="" data-channel="y" id="gamedev">
+    <h2 class="h" data-i18n="s.game">Game development</h2>
+    <p class="lede-sub" data-i18n="game.sub">Mechanics, AI, balance and the people side of shipping.</p>
+    <span class="underscore"></span>
+    <ul class="caps">
+      <li>
+        <h3 data-i18n="cap4.h">Gameplay systems in C++ and Blueprints</h3>
+        <p data-i18n="cap4.p">Gameplay mechanics built in Unreal Engine Blueprints and C++ on Spacebourne 2, with enemy and NPC behaviour driven by Behavior Trees.</p>
+      </li>
+      <li>
+        <h3 data-i18n="cap5.h">Combat that stays balanced</h3>
+        <p data-i18n="cap5.p">Enemy, boss and player damage tuned across difficulty tiers on Revenge of the Mage, so the curve holds from the first encounter to the last.</p>
+      </li>
+      <li>
+        <h3 data-i18n="cap6.h">Leading the work, not only doing it</h3>
+        <p data-i18n="cap6.p">A six-person team led through Spacebourne 2: tasks, deadlines and workflow, with contributions to game design, worldbuilding and lore. The game took a Special Jury Award at the Crystal Pixel Awards 2024.</p>
+      </li>
+      <li>
+        <h3 data-i18n="cap7.h">Not married to one engine or one discipline</h3>
+        <p data-i18n="cap7.p">Unity and Blender alongside Unreal, C++, C# and Python alongside Blueprints. Level design, lighting and lightmaps, UV mapping and VR/AR/XR work from the Egerobot internship onward.</p>
+      </li>
+    </ul>
+  </section>
+
+  <!-- ===== ANIMATION SYSTEMS ===== -->
+  <section data-key data-year="" data-channel="x" id="animation">
+    <h2 class="h" data-i18n="s.anim">Animation systems</h2>
+    <p class="lede-sub" data-i18n="anim.sub">Where I go deepest.</p>
+    <span class="underscore"></span>
+    <ul class="caps">
+      <li>
+        <h3 data-i18n="cap1.h">Procedural rigs for creatures that aren't bipeds</h3>
+        <p data-i18n="cap1.p">Control Rig setups for four- and six-legged enemies on Revenge of the Mage, solved procedurally rather than hand-authored creature by creature.</p>
+      </li>
+      <li>
+        <h3 data-i18n="cap2.h">Motion Matching that survives gameplay</h3>
+        <p data-i18n="cap2.p">A pose overlay system inside Motion Matching for specific character poses, and full coffee-making sequences integrated into the setup on Cafe Crew Simulator, then tuned until they read correctly in play rather than only in the viewport.</p>
+      </li>
+      <li>
+        <h3 data-i18n="cap3.h">Animation systems, end to end</h3>
+        <p data-i18n="cap3.p">Ownership of the character Animation Blueprints on Contain, including retargeting onto the main character and procedural animation for the first-person rig. On Revenge of the Mage, the player and enemy animation systems were mine.</p>
+      </li>
+    </ul>
+  </section>
+
+  <!-- ===== EXPERIENCE ===== -->
+  <section data-key data-year="" data-channel="x" id="experience">
+    <h2 class="h" data-i18n="s.experience">Where it was built</h2>
+    <span class="underscore"></span>
+
+    <article class="job" data-key data-year="2026" data-channel="x" id="singingiant" style="--c:var(--x)">
+      <div class="job__head">
+        <h3 class="job__co">SinginGiant</h3>
+        <span class="job__when" data-i18n="j1.when">Jun 2025 – Dec 2026</span>
+      </div>
+      <p class="job__title" data-i18n="j1.title">Technical Animator</p>
+      <p class="job__where" data-i18n="j1.where">Remote</p>
+
+      <div class="title-block">
+        <h4>Revenge of the Mage</h4>
+        <ul class="did">
+          <li style="--i:0" data-i18n="j1.a1">Procedural Control Rig setups for four- and six-legged enemy creatures</li>
+          <li style="--i:1" data-i18n="j1.a2">Animation systems for the player character and the enemies</li>
+          <li style="--i:2" data-i18n="j1.a3">Balanced enemy, boss and player damage across difficulty tiers</li>
+        </ul>
+      </div>
+
+      <div class="title-block">
+        <h4>Cafe Crew Simulator</h4>
+        <ul class="did">
+          <li style="--i:3" data-i18n="j1.b1">Full coffee-making animation sequences integrated into the Motion Matching setup</li>
+          <li style="--i:4" data-i18n="j1.b2">Procedural animation and character poses tuned so animations played correctly in gameplay</li>
+        </ul>
+      </div>
+
+      <div class="title-block">
+        <h4>Contain</h4>
+        <ul class="did">
+          <li style="--i:5" data-i18n="j1.c1">Owned the character Animation Blueprints in Unreal Engine 5</li>
+          <li style="--i:6" data-i18n="j1.c2">Retargeted animations onto the main character and built procedural animation for the first-person rig</li>
+          <li style="--i:7" data-i18n="j1.c3">Built a pose overlay system within Motion Matching, used for specific character poses</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="job" data-key data-year="2025" data-channel="y" id="dbk" style="--c:var(--y)">
+      <div class="job__head">
+        <h3 class="job__co">DBK Games</h3>
+        <span class="job__when" data-i18n="j2.when">Dec 2023 – Apr 2025</span>
+      </div>
+      <p class="job__title" data-i18n="j2.title">Team Leader</p>
+      <p class="job__where" data-i18n="j2.where">İzmir, Turkey</p>
+
+      <div class="title-block">
+        <h4>Spacebourne 2</h4>
+        <ul class="did">
+          <li style="--i:0" data-i18n="j2.a1">Led a six-person development team, coordinating tasks, deadlines and workflow</li>
+          <li style="--i:1" data-i18n="j2.a2">Developed gameplay mechanics in Unreal Engine Blueprints and C++</li>
+          <li style="--i:2" data-i18n="j2.a3">Implemented character animation systems with Motion Matching and AnimGraph</li>
+          <li style="--i:3" data-i18n="j2.a4">Recorded and processed motion capture with XSENS</li>
+          <li style="--i:4" data-i18n="j2.a5">Built enemy and NPC AI with Behavior Trees</li>
+          <li style="--i:5" data-i18n="j2.a6">Contributed to game design, worldbuilding and lore writing</li>
+          <li style="--i:6" data-i18n="j2.a7">Version control and infrastructure with Git and AWS</li>
+        </ul>
+      </div>
+
+      <p class="award"><span data-i18n="award.t" style="display:inline;color:inherit;font-weight:inherit;font-size:inherit">Special Jury Award, Crystal Pixel Awards 2024</span>
+        <span>Spacebourne 2, DBK Games</span>
+      </p>
+    </article>
+
+    <article class="job" data-key data-year="2023" data-channel="z" id="egerobot" style="--c:var(--z)">
+      <div class="job__head">
+        <h3 class="job__co">Egerobot</h3>
+        <span class="job__when">2023</span>
+      </div>
+      <p class="job__title" data-i18n="j3.title">Level Design Intern</p>
+      <p class="job__where" data-i18n="j3.where">Isparta, Turkey</p>
+      <div class="title-block">
+        <ul class="did">
+          <li style="--i:0" data-i18n="j3.a1">Designed and implemented levels for VR/AR/XR applications in Unity</li>
+          <li style="--i:1" data-i18n="j3.a2">Set up scene lighting and resolved lightmap issues</li>
+          <li style="--i:2" data-i18n="j3.a3">Modeling and UV mapping of assets in Blender</li>
+          <li style="--i:3" data-i18n="j3.a4">Scripted level functionality in C#</li>
+        </ul>
+      </div>
+    </article>
+  </section>
+
+  <!-- ===== TOOLSET ===== -->
+  <section data-key data-year="" data-channel="x" id="toolset">
+    <h2 class="h" data-i18n="s.toolset">Toolset</h2>
+    <span class="underscore"></span>
+    <dl class="tools">
+      <div>
+        <dt data-i18n="t4.k">Gameplay &amp; AI</dt>
+        <dd data-i18n="t4.v">Behavior Trees, AI systems, gameplay mechanics, game design</dd>
+      </div>
+      <div>
+        <dt data-i18n="t1.k">Animation</dt>
+        <dd data-i18n="t1.v">Animation Blueprints, AnimGraph, state machines, blend spaces, Motion Matching, Control Rig, rigging, retargeting, procedural animation, IK, root motion, aim offsets, first-person animation, motion capture (XSENS)</dd>
+      </div>
+      <div>
+        <dt data-i18n="t2.k">Engines &amp; tools</dt>
+        <dd>Unreal Engine 5, Unity, Blender, Git, AWS</dd>
+      </div>
+      <div>
+        <dt data-i18n="t3.k">Programming</dt>
+        <dd>C++, Unreal Engine Blueprints, C#, Python</dd>
+      </div>
+      <div>
+        <dt data-i18n="t5.k">Level &amp; environment</dt>
+        <dd data-i18n="t5.v">Level design, lighting and lightmaps, UV mapping, VR/AR/XR development</dd>
+      </div>
+    </dl>
+  </section>
+
+  <!-- ===== BACKGROUND ===== -->
+  <section data-key data-year="" data-channel="z" id="background">
+    <h2 class="h" data-i18n="s.background">Background</h2>
+    <span class="underscore"></span>
+    <div class="facts">
+      <div>
+        <h3 data-i18n="f1.k">Education</h3>
+        <p data-i18n="f1.v">BSc Computer Science, Süleyman Demirel University, 2018–2022. Isparta, Turkey.</p>
+      </div>
+      <div>
+        <h3 data-i18n="f2.k">Languages</h3>
+        <p data-i18n="f2.v">Turkish (native), English (fluent), Japanese (basic).</p>
+      </div>
+      <div>
+        <h3 data-i18n="f3.k">Based in</h3>
+        <p data-i18n="f3.v">Turgutlu, Manisa, Turkey. Remote-ready, open to relocation.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== CONTACT ===== -->
+  <section class="contact" data-key data-year="" data-channel="x" id="contact">
+    <h2 class="h" data-i18n="s.contact">Hiring for gameplay or animation?</h2>
+    <p class="sub" data-i18n="contact.sub">Send the brief and I'll tell you honestly whether it's a problem I've solved before.</p>
+    <a class="contact__mail" href="mailto:eportakal.business@gmail.com">eportakal.business@gmail.com</a>
+    <div class="colophon">
+      <span>+90 544 211 1519</span>
+      <span data-i18n="colophon.loc">Turgutlu, Manisa, Turkey</span>
+      <span data-i18n="colophon.upd">Updated December 2026</span>
+    </div>
+  </section>
+
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite">Email copied</div>
+
+<script>
+(function () {
+
+  var I18N = {
+    en: {
+      'doc.title': 'Emirhan Portakal — Game Developer & Technical Animator',
+      'hero.role': 'Game Developer and Technical Animator, Unreal Engine 5',
+      'hero.lede': 'I build games in Unreal Engine: gameplay in C++ and Blueprints, enemy AI, combat balance, levels, and the character animation systems I go deepest on. Four titles across two studios, one of them with a six-person team I led.',
+      'hero.status': 'Available now, open to relocation',
+      'link.cv': 'Read the CV',
+      'link.portfolio': 'Interactive portfolio',
+      'link.copy': 'Copy email',
+      'toast.copied': 'Email copied',
+      's.anim': 'Animation systems',
+      'anim.sub': 'Where I go deepest.',
+      'game.sub': 'Mechanics, AI, balance and the people side of shipping.',
+      'cap1.h': "Procedural rigs for creatures that aren't bipeds",
+      'cap1.p': 'Control Rig setups for four- and six-legged enemies on Revenge of the Mage, solved procedurally rather than hand-authored creature by creature.',
+      'cap2.h': 'Motion Matching that survives gameplay',
+      'cap2.p': 'A pose overlay system inside Motion Matching for specific character poses, and full coffee-making sequences integrated into the setup on Cafe Crew Simulator, then tuned until they read correctly in play rather than only in the viewport.',
+      'cap3.h': 'Animation systems, end to end',
+      'cap3.p': 'Ownership of the character Animation Blueprints on Contain, including retargeting onto the main character and procedural animation for the first-person rig. On Revenge of the Mage, the player and enemy animation systems were mine.',
+      's.game': 'Game development',
+      'cap4.h': 'Gameplay systems in C++ and Blueprints',
+      'cap4.p': 'Gameplay mechanics built in Unreal Engine Blueprints and C++ on Spacebourne 2, with enemy and NPC behaviour driven by Behavior Trees.',
+      'cap5.h': 'Combat that stays balanced',
+      'cap5.p': 'Enemy, boss and player damage tuned across difficulty tiers on Revenge of the Mage, so the curve holds from the first encounter to the last.',
+      'cap6.h': 'Leading the work, not only doing it',
+      'cap6.p': 'A six-person team led through Spacebourne 2: tasks, deadlines and workflow, with contributions to game design, worldbuilding and lore. The game took a Special Jury Award at the Crystal Pixel Awards 2024.',
+      'cap7.h': 'Not married to one engine or one discipline',
+      'cap7.p': 'Unity and Blender alongside Unreal, C++, C# and Python alongside Blueprints. Level design, lighting and lightmaps, UV mapping and VR/AR/XR work from the Egerobot internship onward.',
+      's.experience': 'Where it was built',
+      'j1.when': 'Jun 2025 – Dec 2026', 'j1.title': 'Technical Animator', 'j1.where': 'Remote',
+      'j1.a1': 'Procedural Control Rig setups for four- and six-legged enemy creatures',
+      'j1.a2': 'Animation systems for the player character and the enemies',
+      'j1.a3': 'Balanced enemy, boss and player damage across difficulty tiers',
+      'j1.b1': 'Full coffee-making animation sequences integrated into the Motion Matching setup',
+      'j1.b2': 'Procedural animation and character poses tuned so animations played correctly in gameplay',
+      'j1.c1': 'Owned the character Animation Blueprints in Unreal Engine 5',
+      'j1.c2': 'Retargeted animations onto the main character and built procedural animation for the first-person rig',
+      'j1.c3': 'Built a pose overlay system within Motion Matching, used for specific character poses',
+      'j2.when': 'Dec 2023 – Apr 2025', 'j2.title': 'Team Leader', 'j2.where': 'İzmir, Turkey',
+      'j2.a1': 'Led a six-person development team, coordinating tasks, deadlines and workflow',
+      'j2.a2': 'Developed gameplay mechanics in Unreal Engine Blueprints and C++',
+      'j2.a3': 'Implemented character animation systems with Motion Matching and AnimGraph',
+      'j2.a4': 'Recorded and processed motion capture with XSENS',
+      'j2.a5': 'Built enemy and NPC AI with Behavior Trees',
+      'j2.a6': 'Contributed to game design, worldbuilding and lore writing',
+      'j2.a7': 'Version control and infrastructure with Git and AWS',
+      'award.t': 'Special Jury Award, Crystal Pixel Awards 2024',
+      'j3.title': 'Level Design Intern', 'j3.where': 'Isparta, Turkey',
+      'j3.a1': 'Designed and implemented levels for VR/AR/XR applications in Unity',
+      'j3.a2': 'Set up scene lighting and resolved lightmap issues',
+      'j3.a3': 'Modeling and UV mapping of assets in Blender',
+      'j3.a4': 'Scripted level functionality in C#',
+      's.toolset': 'Toolset',
+      't1.k': 'Animation',
+      't1.v': 'Animation Blueprints, AnimGraph, state machines, blend spaces, Motion Matching, Control Rig, rigging, retargeting, procedural animation, IK, root motion, aim offsets, first-person animation, motion capture (XSENS)',
+      't2.k': 'Engines & tools', 't3.k': 'Programming',
+      't4.k': 'Gameplay & AI', 't4.v': 'Behavior Trees, AI systems, gameplay mechanics, game design',
+      't5.k': 'Level & environment', 't5.v': 'Level design, lighting and lightmaps, UV mapping, VR/AR/XR development',
+      's.background': 'Background',
+      'f1.k': 'Education', 'f1.v': 'BSc Computer Science, Süleyman Demirel University, 2018–2022. Isparta, Turkey.',
+      'f2.k': 'Languages', 'f2.v': 'Turkish (native), English (fluent), Japanese (basic).',
+      'f3.k': 'Based in', 'f3.v': 'Turgutlu, Manisa, Turkey. Remote-ready, open to relocation.',
+      's.contact': 'Hiring for gameplay or animation?',
+      'contact.sub': "Send the brief and I'll tell you honestly whether it's a problem I've solved before.",
+      'colophon.loc': 'Turgutlu, Manisa, Turkey',
+      'colophon.upd': 'Updated December 2026'
+    },
+
+    tr: {
+      'doc.title': 'Emirhan Portakal — Oyun Geliştirici ve Teknik Animatör',
+      'hero.role': 'Oyun Geliştirici ve Teknik Animatör, Unreal Engine 5',
+      'hero.lede': "Unreal Engine'de oyun geliştiriyorum: C++ ve Blueprint ile oynanış, düşman yapay zekâsı, savaş dengesi, level'lar ve en derine indiğim yer olan karakter animasyon sistemleri. İki stüdyoda dört oyun; birinde altı kişilik bir ekibi ben yönettim.",
+      'hero.status': 'Şu anda müsait, relokasyona açık',
+      'link.cv': "CV'yi oku",
+      'link.portfolio': 'Etkileşimli portfolyo',
+      'link.copy': 'E-postayı kopyala',
+      'toast.copied': 'E-posta kopyalandı',
+      's.anim': 'Animasyon sistemleri',
+      'anim.sub': 'En derine indiğim yer.',
+      'game.sub': 'Mekanikler, yapay zekâ, denge ve oyunu çıkarmanın insan tarafı.',
+      'cap1.h': "İki ayaklı olmayan yaratıklar için prosedürel rig'ler",
+      'cap1.p': "Revenge of the Mage'de dört ve altı bacaklı düşmanlar için Control Rig kurulumları; her yaratık için elle animasyon yazmak yerine prosedürel olarak çözüldü.",
+      'cap2.h': 'Oyunun içinde ayakta kalan Motion Matching',
+      'cap2.p': "Belirli karakter pozları için Motion Matching içinde bir pose overlay sistemi ve Cafe Crew Simulator'da kuruluma entegre edilen eksiksiz kahve yapma sekansları; yalnızca viewport'ta değil, oyunun içinde doğru okunana kadar ayarlandı.",
+      'cap3.h': 'Uçtan uca animasyon sistemleri',
+      'cap3.p': "Contain'de karakter Animation Blueprint'lerinin sahipliği: ana karaktere retargeting ve birinci şahıs rig'i için prosedürel animasyon dahil. Revenge of the Mage'de oyuncu ve düşman animasyon sistemleri bana aitti.",
+      's.game': 'Oyun geliştirme',
+      'cap4.h': 'C++ ve Blueprint ile oynanış sistemleri',
+      'cap4.p': "Spacebourne 2'de Unreal Engine Blueprints ve C++ ile kurulan oynanış mekanikleri; düşman ve NPC davranışları Behavior Tree'lerle sürülüyor.",
+      'cap5.h': 'Dengesi bozulmayan savaş',
+      'cap5.p': "Revenge of the Mage'de zorluk kademeleri boyunca düşman, boss ve oyuncu hasarının ayarlanması; eğri ilk karşılaşmadan sonuncusuna kadar tutuyor.",
+      'cap6.h': 'İşi sadece yapmak değil, yönetmek',
+      'cap6.p': "Spacebourne 2 boyunca altı kişilik bir ekibin yönetimi: görevler, takvim ve iş akışı; ayrıca oyun tasarımı, dünya kurgusu ve lore'a katkı. Oyun, Crystal Pixel Awards 2024'te Jüri Özel Ödülü aldı.",
+      'cap7.h': 'Tek motora ya da tek disipline bağlı değil',
+      'cap7.p': "Unreal'in yanında Unity ve Blender; Blueprint'in yanında C++, C# ve Python. Egerobot stajından bu yana level tasarımı, ışıklandırma ve lightmap, UV mapping ve VR/AR/XR işleri.",
+      's.experience': 'Nerede yapıldı',
+      'j1.when': 'Haz 2025 – Ara 2026', 'j1.title': 'Teknik Animatör', 'j1.where': 'Uzaktan',
+      'j1.a1': 'Dört ve altı bacaklı düşman yaratıklar için prosedürel Control Rig kurulumları',
+      'j1.a2': 'Oyuncu karakteri ve düşmanlar için animasyon sistemleri',
+      'j1.a3': 'Zorluk kademeleri boyunca düşman, boss ve oyuncu hasarının dengelenmesi',
+      'j1.b1': 'Motion Matching kurulumuna entegre edilen eksiksiz kahve yapma animasyon sekansları',
+      'j1.b2': 'Animasyonların oyun içinde doğru oynaması için prosedürel animasyon ve karakter pozlarının ayarlanması',
+      'j1.c1': "Unreal Engine 5'te karakter Animation Blueprint'lerinin sahipliği",
+      'j1.c2': "Ana karaktere animasyon retargeting'i ve birinci şahıs rig'i için prosedürel animasyon",
+      'j1.c3': 'Belirli karakter pozları için Motion Matching içinde pose overlay sistemi',
+      'j2.when': 'Ara 2023 – Nis 2025', 'j2.title': 'Takım Lideri', 'j2.where': 'İzmir, Türkiye',
+      'j2.a1': 'Altı kişilik geliştirme ekibinin liderliği; görev, takvim ve iş akışı koordinasyonu',
+      'j2.a2': 'Unreal Engine Blueprints ve C++ ile oynanış mekanikleri',
+      'j2.a3': 'Motion Matching ve AnimGraph ile karakter animasyon sistemleri',
+      'j2.a4': 'XSENS ile motion capture kaydı ve işlenmesi',
+      'j2.a5': "Behavior Tree'lerle düşman ve NPC yapay zekâsı",
+      'j2.a6': 'Oyun tasarımı, dünya kurgusu ve lore yazımına katkı',
+      'j2.a7': 'Git ve AWS ile versiyon kontrolü ve altyapı',
+      'award.t': 'Jüri Özel Ödülü, Crystal Pixel Awards 2024',
+      'j3.title': 'Level Design Stajyeri', 'j3.where': 'Isparta, Türkiye',
+      'j3.a1': "Unity'de VR/AR/XR uygulamaları için level tasarımı ve uygulaması",
+      'j3.a2': 'Sahne ışıklandırması ve lightmap sorunlarının çözümü',
+      'j3.a3': "Blender'da asset modelleme ve UV mapping",
+      'j3.a4': 'C# ile level fonksiyonlarının scriptlenmesi',
+      's.toolset': 'Araç seti',
+      't1.k': 'Animasyon',
+      't1.v': 'Animation Blueprint, AnimGraph, state machine, blend space, Motion Matching, Control Rig, rigging, retargeting, prosedürel animasyon, IK, root motion, aim offset, birinci şahıs animasyonu, motion capture (XSENS)',
+      't2.k': 'Motorlar ve araçlar', 't3.k': 'Programlama',
+      't4.k': 'Oynanış ve yapay zekâ', 't4.v': 'Behavior Tree, yapay zekâ sistemleri, oynanış mekanikleri, oyun tasarımı',
+      't5.k': 'Level ve çevre', 't5.v': 'Level tasarımı, ışıklandırma ve lightmap, UV mapping, VR/AR/XR geliştirme',
+      's.background': 'Temel bilgiler',
+      'f1.k': 'Eğitim', 'f1.v': 'Bilgisayar Bilimleri lisans (BSc), Süleyman Demirel Üniversitesi, 2018–2022. Isparta, Türkiye.',
+      'f2.k': 'Diller', 'f2.v': 'Türkçe (ana dil), İngilizce (akıcı), Japonca (temel).',
+      'f3.k': 'Konum', 'f3.v': 'Turgutlu, Manisa, Türkiye. Uzaktan çalışmaya hazır, relokasyona açık.',
+      's.contact': 'Oynanış ya da animasyon tarafı için mi arıyorsunuz?',
+      'contact.sub': "Brief'i gönderin; o problemi daha önce çözüp çözmediğimi dürüstçe söyleyeyim.",
+      'colophon.loc': 'Turgutlu, Manisa, Türkiye',
+      'colophon.upd': "Aralık 2026'da güncellendi"
+    },
+
+    pl: {
+      'doc.title': 'Emirhan Portakal — Game developer i animator techniczny',
+      'hero.role': 'Game developer i animator techniczny, Unreal Engine 5',
+      'hero.lede': 'Tworzę gry w Unreal Engine: rozgrywkę w C++ i Blueprintach, AI przeciwników, balans walki, poziomy oraz systemy animacji postaci, w których wchodzę najgłębiej. Cztery tytuły w dwóch studiach, przy jednym prowadziłem sześcioosobowy zespół.',
+      'hero.status': 'Dostępny od zaraz, otwarty na relokację',
+      'link.cv': 'Zobacz CV',
+      'link.portfolio': 'Interaktywne portfolio',
+      'link.copy': 'Skopiuj e-mail',
+      'toast.copied': 'Skopiowano e-mail',
+      's.anim': 'Systemy animacji',
+      'anim.sub': 'Tam, gdzie wchodzę najgłębiej.',
+      'game.sub': 'Mechaniki, AI, balans i ludzka strona wydawania gry.',
+      'cap1.h': 'Proceduralne rigi dla stworzeń, które nie są dwunożne',
+      'cap1.p': 'Setupy Control Rig dla cztero- i sześcionożnych przeciwników w Revenge of the Mage, rozwiązane proceduralnie zamiast animowania każdego stworzenia ręcznie.',
+      'cap2.h': 'Motion Matching, który wytrzymuje rozgrywkę',
+      'cap2.p': 'System nakładki póz wewnątrz Motion Matching dla konkretnych póz postaci oraz pełne sekwencje parzenia kawy zintegrowane z setupem w Cafe Crew Simulator, dostrojone tak, by czytały się poprawnie w grze, a nie tylko w viewporcie.',
+      'cap3.h': 'Systemy animacji od początku do końca',
+      'cap3.p': 'Odpowiedzialność za Animation Blueprinty postaci w Contain, w tym retargeting na głównego bohatera i animacja proceduralna dla riga first-person. W Revenge of the Mage systemy animacji gracza i przeciwników były moje.',
+      's.game': 'Game development',
+      'cap4.h': 'Systemy rozgrywki w C++ i Blueprintach',
+      'cap4.p': 'Mechaniki rozgrywki zbudowane w Unreal Engine Blueprints i C++ przy Spacebourne 2, z zachowaniem przeciwników i NPC opartym na Behavior Trees.',
+      'cap5.h': 'Walka, która pozostaje zbalansowana',
+      'cap5.p': 'Obrażenia przeciwników, bossów i gracza dostrojone na wszystkich poziomach trudności w Revenge of the Mage, tak by krzywa trzymała się od pierwszego starcia do ostatniego.',
+      'cap6.h': 'Prowadzenie pracy, nie tylko jej wykonywanie',
+      'cap6.p': 'Sześcioosobowy zespół poprowadzony przy Spacebourne 2: zadania, terminy i przepływ pracy, a do tego udział w game designie, budowaniu świata i lore. Gra zdobyła Nagrodę Specjalną Jury na Crystal Pixel Awards 2024.',
+      'cap7.h': 'Nie przywiązany do jednego silnika ani jednej dyscypliny',
+      'cap7.p': 'Unity i Blender obok Unreala, C++, C# i Python obok Blueprintów. Level design, oświetlenie i lightmapy, mapowanie UV oraz praca przy VR/AR/XR od stażu w Egerobot.',
+      's.experience': 'Gdzie to powstało',
+      'j1.when': 'cze 2025 – gru 2026', 'j1.title': 'Animator techniczny', 'j1.where': 'Zdalnie',
+      'j1.a1': 'Proceduralne setupy Control Rig dla cztero- i sześcionożnych przeciwników',
+      'j1.a2': 'Systemy animacji postaci gracza i przeciwników',
+      'j1.a3': 'Balans obrażeń przeciwników, bossów i gracza na wszystkich poziomach trudności',
+      'j1.b1': 'Pełne sekwencje animacji parzenia kawy zintegrowane z setupem Motion Matching',
+      'j1.b2': 'Animacja proceduralna i pozy postaci dostrojone tak, by animacje odtwarzały się poprawnie w rozgrywce',
+      'j1.c1': 'Odpowiedzialność za Animation Blueprinty postaci w Unreal Engine 5',
+      'j1.c2': 'Retargeting animacji na głównego bohatera i animacja proceduralna dla riga first-person',
+      'j1.c3': 'System nakładki póz w Motion Matching, używany do konkretnych póz postaci',
+      'j2.when': 'gru 2023 – kwi 2025', 'j2.title': 'Lider zespołu', 'j2.where': 'Izmir, Turcja',
+      'j2.a1': 'Kierowanie sześcioosobowym zespołem: zadania, terminy i przepływ pracy',
+      'j2.a2': 'Mechaniki rozgrywki w Unreal Engine Blueprints i C++',
+      'j2.a3': 'Systemy animacji postaci oparte na Motion Matching i AnimGraph',
+      'j2.a4': 'Nagrywanie i obróbka motion capture z XSENS',
+      'j2.a5': 'AI przeciwników i NPC na Behavior Trees',
+      'j2.a6': 'Udział w game designie, budowaniu świata i pisaniu lore',
+      'j2.a7': 'Kontrola wersji i infrastruktura: Git i AWS',
+      'award.t': 'Nagroda Specjalna Jury, Crystal Pixel Awards 2024',
+      'j3.title': 'Stażysta ds. level designu', 'j3.where': 'Isparta, Turcja',
+      'j3.a1': 'Projektowanie i implementacja poziomów do aplikacji VR/AR/XR w Unity',
+      'j3.a2': 'Oświetlenie scen i rozwiązywanie problemów z lightmapami',
+      'j3.a3': 'Modelowanie i mapowanie UV assetów w Blenderze',
+      'j3.a4': 'Skryptowanie funkcjonalności poziomów w C#',
+      's.toolset': 'Narzędzia',
+      't1.k': 'Animacja',
+      't1.v': 'Animation Blueprints, AnimGraph, maszyny stanów, blend spaces, Motion Matching, Control Rig, rigging, retargeting, animacja proceduralna, IK, root motion, aim offsets, animacja first-person, motion capture (XSENS)',
+      't2.k': 'Silniki i narzędzia', 't3.k': 'Programowanie',
+      't4.k': 'Rozgrywka i AI', 't4.v': 'Behavior Trees, systemy AI, mechaniki rozgrywki, game design',
+      't5.k': 'Level i środowisko', 't5.v': 'Level design, oświetlenie i lightmapy, mapowanie UV, rozwój VR/AR/XR',
+      's.background': 'Informacje dodatkowe',
+      'f1.k': 'Wykształcenie', 'f1.v': 'Licencjat z informatyki, Süleyman Demirel University, 2018–2022. Isparta, Turcja.',
+      'f2.k': 'Języki', 'f2.v': 'turecki (ojczysty), angielski (biegły), japoński (podstawowy).',
+      'f3.k': 'Lokalizacja', 'f3.v': 'Turgutlu, Manisa, Turcja. Gotowy do pracy zdalnej, otwarty na relokację.',
+      's.contact': 'Szukasz kogoś do rozgrywki albo animacji?',
+      'contact.sub': 'Prześlij brief, a powiem szczerze, czy taki problem już kiedyś rozwiązywałem.',
+      'colophon.loc': 'Turgutlu, Manisa, Turcja',
+      'colophon.upd': 'Zaktualizowano: grudzień 2026'
+    }
+  };
+
+  var root = document.documentElement;
+  var rail = document.querySelector('.rail');
+  var frameEl = document.getElementById('frame');
+  var sections = Array.prototype.slice.call(document.querySelectorAll('[data-key]'));
+  var keys = [];
+  var lang = 'en';
+
+  /* ---------- keyframe markers on the rail ---------- */
+  sections.forEach(function (el) {
+    var year = el.getAttribute('data-year');
+    if (!year) return;
+    var a = document.createElement('a');
+    a.className = 'key';
+    a.href = '#' + el.id;
+    a.style.setProperty('--c', 'var(--' + el.getAttribute('data-channel') + ')');
+    a.innerHTML = '<span class="key__yr">' + year + '</span><span class="key__dot"></span>';
+    rail.appendChild(a);
+    keys.push({ el: el, node: a, t: 0 });
+  });
+
+  function scrollable() {
+    return Math.max(1, document.body.scrollHeight - window.innerHeight);
+  }
+  function layout() {
+    var total = scrollable();
+    keys.forEach(function (k) {
+      var top = k.el.getBoundingClientRect().top + window.scrollY;
+      var t = (top - window.innerHeight * 0.4) / total;
+      k.t = Math.min(1, Math.max(0, t));
+      k.node.style.setProperty('--t', k.t.toFixed(4));
+    });
+  }
+  var ticking = false;
+  function paint() {
+    ticking = false;
+    var p = Math.min(1, Math.max(0, window.scrollY / scrollable()));
+    root.style.setProperty('--p', p.toFixed(4));
+    if (frameEl) frameEl.textContent = String(Math.round(p * 1000)).padStart(4, '0');
+    keys.forEach(function (k) {
+      k.node.classList.toggle('is-past', p >= k.t - 0.004);
+    });
+  }
+  function onScroll() {
+    if (!ticking) { ticking = true; requestAnimationFrame(paint); }
+  }
+
+  /* ---------- language ---------- */
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.langs button'));
+
+  function apply(next) {
+    var dict = I18N[next];
+    if (!dict) return;
+    lang = next;
+    root.lang = next;
+    document.title = dict['doc.title'];
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      var key = el.getAttribute('data-i18n');
+      if (typeof dict[key] === 'string') el.textContent = dict[key];
+    });
+    buttons.forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === next));
+    });
+    try { localStorage.setItem('ep-lang', next); } catch (e) {}
+    layout(); paint();
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () { apply(b.getAttribute('data-lang')); });
+  });
+
+  function initialLang() {
+    var saved = null;
+    try { saved = localStorage.getItem('ep-lang'); } catch (e) {}
+    if (saved && I18N[saved]) return saved;
+    var navs = (navigator.languages && navigator.languages.length)
+      ? navigator.languages : [navigator.language || 'en'];
+    for (var i = 0; i < navs.length; i++) {
+      var code = String(navs[i]).slice(0, 2).toLowerCase();
+      if (I18N[code]) return code;
+    }
+    return 'en';
+  }
+
+  /* ---------- sections go live as the playhead reaches them ---------- */
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('is-live'); io.unobserve(e.target); }
+      });
+    }, { rootMargin: '0px 0px -18% 0px', threshold: 0.08 });
+    sections.forEach(function (s) { io.observe(s); });
+  } else {
+    sections.forEach(function (s) { s.classList.add('is-live'); });
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', function () { layout(); paint(); });
+  window.addEventListener('load', function () { layout(); paint(); });
+
+  apply(initialLang());
+
+  /* ---------- copy email ---------- */
+  var toast = document.getElementById('toast');
+  var btn = document.getElementById('copyMail');
+  var mail = 'eportakal.business@gmail.com';
+  function flash(msg) {
+    toast.textContent = msg;
+    toast.classList.add('is-on');
+    setTimeout(function () { toast.classList.remove('is-on'); }, 1900);
+  }
+  btn.addEventListener('click', function () {
+    var ok = I18N[lang]['toast.copied'];
+    try {
+      navigator.clipboard.writeText(mail).then(
+        function () { flash(ok); },
+        function () { flash(mail); }
+      );
+    } catch (err) { flash(mail); }
+  });
+})();
+</script>
+</body>
+</html>
