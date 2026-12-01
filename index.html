@@ -297,6 +297,16 @@ section:first-of-type{border-top:0;}
 .job__where{margin:2px 0 0;font-size:.87rem;color:var(--ink-3);}
 .title-block{margin-top:22px;}
 .title-block h4{margin:0 0 6px;font-size:.95rem;font-weight:700;}
+.title-block h4 a{
+  color:inherit; text-decoration:none;
+  border-bottom:1px dotted var(--ink-3);
+  padding-bottom:1px;
+  transition:color .18s ease, border-color .18s ease;
+}
+.title-block h4 a:hover, .title-block h4 a:focus-visible{
+  color:var(--c);
+  border-bottom:1px solid var(--c);
+}
 .did{list-style:none;margin:0;padding:0;}
 .did li{
   position:relative;
@@ -471,7 +481,7 @@ section:first-of-type{border-top:0;}
     <ul class="caps">
       <li>
         <h3 data-i18n="cap4.h">Gameplay systems in C++ and Blueprints</h3>
-        <p data-i18n="cap4.p">Gameplay mechanics built in Unreal Engine Blueprints and C++ on Spacebourne 2, with enemy and NPC behaviour driven by Behavior Trees.</p>
+        <p data-i18n="cap4.p">Gameplay mechanics built in Unreal Engine Blueprints and C++ on SpaceBourne 2, with enemy and NPC behaviour driven by Behavior Trees.</p>
       </li>
       <li>
         <h3 data-i18n="cap5.h">Combat that stays balanced</h3>
@@ -479,7 +489,7 @@ section:first-of-type{border-top:0;}
       </li>
       <li>
         <h3 data-i18n="cap6.h">Leading the work, not only doing it</h3>
-        <p data-i18n="cap6.p">A six-person team led through Spacebourne 2: tasks, deadlines and workflow, with contributions to game design, worldbuilding and lore. The game took a Special Jury Award at the Crystal Pixel Awards 2024.</p>
+        <p data-i18n="cap6.p">A six-person team led through SpaceBourne 2: tasks, deadlines and workflow, with contributions to game design, worldbuilding and lore. The game took a Special Jury Award at the Crystal Pixel Awards 2024.</p>
       </li>
       <li>
         <h3 data-i18n="cap7.h">Not married to one engine or one discipline</h3>
@@ -523,7 +533,7 @@ section:first-of-type{border-top:0;}
       <p class="job__where" data-i18n="j1.where">Remote</p>
 
       <div class="title-block">
-        <h4>Revenge of the Mage</h4>
+        <h4><a href="https://store.steampowered.com/app/2287150/Revenge_of_the_Mage/" target="_blank" rel="noopener" title="Steam">Revenge of the Mage</a></h4>
         <ul class="did">
           <li style="--i:0" data-i18n="j1.a1">Procedural Control Rig setups for four- and six-legged enemy creatures</li>
           <li style="--i:1" data-i18n="j1.a2">Animation systems for the player character and the enemies</li>
@@ -532,7 +542,7 @@ section:first-of-type{border-top:0;}
       </div>
 
       <div class="title-block">
-        <h4>Cafe Crew Simulator</h4>
+        <h4><a href="https://store.steampowered.com/app/3816420/Cafe_Crew_Simulator/" target="_blank" rel="noopener" title="Steam">Cafe Crew Simulator</a></h4>
         <ul class="did">
           <li style="--i:3" data-i18n="j1.b1">Full coffee-making animation sequences integrated into the Motion Matching setup</li>
           <li style="--i:4" data-i18n="j1.b2">Procedural animation and character poses tuned so animations played correctly in gameplay</li>
@@ -540,7 +550,7 @@ section:first-of-type{border-top:0;}
       </div>
 
       <div class="title-block">
-        <h4>Contain</h4>
+        <h4><a href="https://store.steampowered.com/app/2186700/Contain/" target="_blank" rel="noopener" title="Steam">Contain</a></h4>
         <ul class="did">
           <li style="--i:5" data-i18n="j1.c1">Owned the character Animation Blueprints in Unreal Engine 5</li>
           <li style="--i:6" data-i18n="j1.c2">Retargeted animations onto the main character and built procedural animation for the first-person rig</li>
@@ -558,7 +568,7 @@ section:first-of-type{border-top:0;}
       <p class="job__where" data-i18n="j2.where">İzmir, Turkey</p>
 
       <div class="title-block">
-        <h4>Spacebourne 2</h4>
+        <h4><a href="https://store.steampowered.com/app/1646850/SpaceBourne_2/" target="_blank" rel="noopener" title="Steam">SpaceBourne 2</a></h4>
         <ul class="did">
           <li style="--i:0" data-i18n="j2.a1">Led a six-person development team, coordinating tasks, deadlines and workflow</li>
           <li style="--i:1" data-i18n="j2.a2">Developed gameplay mechanics in Unreal Engine Blueprints and C++</li>
@@ -571,7 +581,7 @@ section:first-of-type{border-top:0;}
       </div>
 
       <p class="award"><span data-i18n="award.t" style="display:inline;color:inherit;font-weight:inherit;font-size:inherit">Special Jury Award, Crystal Pixel Awards 2024</span>
-        <span>Spacebourne 2, DBK Games</span>
+        <span>SpaceBourne 2, DBK Games</span>
       </p>
     </article>
 
@@ -681,11 +691,11 @@ section:first-of-type{border-top:0;}
       'cap3.p': 'Ownership of the character Animation Blueprints on Contain, including retargeting onto the main character and procedural animation for the first-person rig. On Revenge of the Mage, the player and enemy animation systems were mine.',
       's.game': 'Game development',
       'cap4.h': 'Gameplay systems in C++ and Blueprints',
-      'cap4.p': 'Gameplay mechanics built in Unreal Engine Blueprints and C++ on Spacebourne 2, with enemy and NPC behaviour driven by Behavior Trees.',
+      'cap4.p': 'Gameplay mechanics built in Unreal Engine Blueprints and C++ on SpaceBourne 2, with enemy and NPC behaviour driven by Behavior Trees.',
       'cap5.h': 'Combat that stays balanced',
       'cap5.p': 'Enemy, boss and player damage tuned across difficulty tiers on Revenge of the Mage, so the curve holds from the first encounter to the last.',
       'cap6.h': 'Leading the work, not only doing it',
-      'cap6.p': 'A six-person team led through Spacebourne 2: tasks, deadlines and workflow, with contributions to game design, worldbuilding and lore. The game took a Special Jury Award at the Crystal Pixel Awards 2024.',
+      'cap6.p': 'A six-person team led through SpaceBourne 2: tasks, deadlines and workflow, with contributions to game design, worldbuilding and lore. The game took a Special Jury Award at the Crystal Pixel Awards 2024.',
       'cap7.h': 'Not married to one engine or one discipline',
       'cap7.p': 'Unity and Blender alongside Unreal, C++, C# and Python alongside Blueprints. Level design, lighting and lightmaps, UV mapping and VR/AR/XR work from the Egerobot internship onward.',
       's.experience': 'Where it was built',
@@ -748,11 +758,11 @@ section:first-of-type{border-top:0;}
       'cap3.p': "Contain'de karakter Animation Blueprint'lerinin sahipliği: ana karaktere retargeting ve birinci şahıs rig'i için prosedürel animasyon dahil. Revenge of the Mage'de oyuncu ve düşman animasyon sistemleri bana aitti.",
       's.game': 'Oyun geliştirme',
       'cap4.h': 'C++ ve Blueprint ile oynanış sistemleri',
-      'cap4.p': "Spacebourne 2'de Unreal Engine Blueprints ve C++ ile kurulan oynanış mekanikleri; düşman ve NPC davranışları Behavior Tree'lerle sürülüyor.",
+      'cap4.p': "SpaceBourne 2'de Unreal Engine Blueprints ve C++ ile kurulan oynanış mekanikleri; düşman ve NPC davranışları Behavior Tree'lerle sürülüyor.",
       'cap5.h': 'Dengesi bozulmayan savaş',
       'cap5.p': "Revenge of the Mage'de zorluk kademeleri boyunca düşman, boss ve oyuncu hasarının ayarlanması; eğri ilk karşılaşmadan sonuncusuna kadar tutuyor.",
       'cap6.h': 'İşi sadece yapmak değil, yönetmek',
-      'cap6.p': "Spacebourne 2 boyunca altı kişilik bir ekibin yönetimi: görevler, takvim ve iş akışı; ayrıca oyun tasarımı, dünya kurgusu ve lore'a katkı. Oyun, Crystal Pixel Awards 2024'te Jüri Özel Ödülü aldı.",
+      'cap6.p': "SpaceBourne 2 boyunca altı kişilik bir ekibin yönetimi: görevler, takvim ve iş akışı; ayrıca oyun tasarımı, dünya kurgusu ve lore'a katkı. Oyun, Crystal Pixel Awards 2024'te Jüri Özel Ödülü aldı.",
       'cap7.h': 'Tek motora ya da tek disipline bağlı değil',
       'cap7.p': "Unreal'in yanında Unity ve Blender; Blueprint'in yanında C++, C# ve Python. Egerobot stajından bu yana level tasarımı, ışıklandırma ve lightmap, UV mapping ve VR/AR/XR işleri.",
       's.experience': 'Nerede yapıldı',
@@ -815,11 +825,11 @@ section:first-of-type{border-top:0;}
       'cap3.p': 'Odpowiedzialność za Animation Blueprinty postaci w Contain, w tym retargeting na głównego bohatera i animacja proceduralna dla riga first-person. W Revenge of the Mage systemy animacji gracza i przeciwników były moje.',
       's.game': 'Game development',
       'cap4.h': 'Systemy rozgrywki w C++ i Blueprintach',
-      'cap4.p': 'Mechaniki rozgrywki zbudowane w Unreal Engine Blueprints i C++ przy Spacebourne 2, z zachowaniem przeciwników i NPC opartym na Behavior Trees.',
+      'cap4.p': 'Mechaniki rozgrywki zbudowane w Unreal Engine Blueprints i C++ przy SpaceBourne 2, z zachowaniem przeciwników i NPC opartym na Behavior Trees.',
       'cap5.h': 'Walka, która pozostaje zbalansowana',
       'cap5.p': 'Obrażenia przeciwników, bossów i gracza dostrojone na wszystkich poziomach trudności w Revenge of the Mage, tak by krzywa trzymała się od pierwszego starcia do ostatniego.',
       'cap6.h': 'Prowadzenie pracy, nie tylko jej wykonywanie',
-      'cap6.p': 'Sześcioosobowy zespół poprowadzony przy Spacebourne 2: zadania, terminy i przepływ pracy, a do tego udział w game designie, budowaniu świata i lore. Gra zdobyła Nagrodę Specjalną Jury na Crystal Pixel Awards 2024.',
+      'cap6.p': 'Sześcioosobowy zespół poprowadzony przy SpaceBourne 2: zadania, terminy i przepływ pracy, a do tego udział w game designie, budowaniu świata i lore. Gra zdobyła Nagrodę Specjalną Jury na Crystal Pixel Awards 2024.',
       'cap7.h': 'Nie przywiązany do jednego silnika ani jednej dyscypliny',
       'cap7.p': 'Unity i Blender obok Unreala, C++, C# i Python obok Blueprintów. Level design, oświetlenie i lightmapy, mapowanie UV oraz praca przy VR/AR/XR od stażu w Egerobot.',
       's.experience': 'Gdzie to powstało',
